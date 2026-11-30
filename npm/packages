@@ -3,6 +3,7 @@
 @executeautomation/playwright-mcp-server
 @google/gemini-cli
 @mariozechner/pi-coding-agent
+@playwright/cli
 @playwright/mcp
 eslint
 playwright

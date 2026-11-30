@@ -81,9 +81,8 @@ Two browsers; pick one and name it in the report.
 
   Grow the script as the walkthrough proceeds and keep it runnable end to end.
 
-- **The Playwright MCP tools** (`mcp__plugin_playwright_playwright__*`): one
-  shared tab and one cookie jar for the whole Claude session, so one agent at
-  a time, and a second sign-in logs the first out. Reach for them when
+- **`playwright-cli`**, per the `playwright-cli` skill: a headless browser in
+  a named session of its own, driven one command at a time. Reach for it when
   interactive poking is worth more than a rerunnable script.
 
 Rules that came from getting it wrong:

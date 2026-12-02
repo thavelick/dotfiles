@@ -1,6 +1,6 @@
 ---
 name: morning-nudge
-description: Pick the one thing to work on today in this project, from the goals in scratch/GOALS.md, then start it on the user's "go". Use for the scheduled weekday morning run, or when asked for the morning nudge or what to work on today.
+description: Pick the one thing to work on today in this project, from the goals in GOALS.md or scratch/GOALS.md, then start it on the user's "go". Use for the scheduled weekday morning run, or when asked for the morning nudge or what to work on today.
 ---
 
 Suggest exactly one thing to do today, then wait. Never offer a runner-up or
@@ -8,15 +8,18 @@ a list.
 
 ## 1. Goals
 
-Read `scratch/GOALS.md`, relative to the project's main worktree (not a
-linked worktree you may be running in). If it is missing, ask the user what
+Read `GOALS.md`, else `scratch/GOALS.md`, relative to the project's main
+worktree (not a linked worktree you may be running in). If both are missing,
+ask the user what
 their goals are (front burner and back burner), write their answer there, and
 continue.
 
 ## 2. Candidates
 
 Gather what is open in this project, then judge from the goal prose which
-items relate to a goal:
+items relate to a goal. When the project has a `repos.txt`, run the `gh`
+listings against each repo it names (`gh -R <owner/repo>`, from that
+checkout's `origin`) instead of this one:
 
 - Tickets: `gh issue list --state open --limit 200 --json number,title,labels,body,url`.
   A ticket labelled `agent-queue` is ready for an agent; any other ticket

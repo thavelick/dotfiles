@@ -4,6 +4,7 @@
 : "${DOTFILES_HOME:?set DOTFILES_HOME to the dotfiles checkout}"
 mkdir -p "$HOME/.claude"
 ln -svf "$DOTFILES_HOME/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+ln -svf "$DOTFILES_HOME/claude/pstack-models.md" "$HOME/.claude/pstack-models.md"
 rm -rf "$HOME/.claude/agent-docs"
 ln -svf "$DOTFILES_HOME/agent-docs" "$HOME/.claude/agent-docs"
 

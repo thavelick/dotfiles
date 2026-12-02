@@ -1,9 +1,11 @@
 #!/bin/sh
 # Links only the machine-independent agent files (skills, agent docs, global
-# CLAUDE.md), so a headless VM can share them without the Mac settings.json.
+# CLAUDE.md and the pstack model sheet it imports), so a headless VM can share
+# them without the Mac settings.json.
 : "${DOTFILES_HOME:?set DOTFILES_HOME to the dotfiles checkout}"
 mkdir -p "$HOME/.claude"
 ln -svf "$DOTFILES_HOME/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+ln -svf "$DOTFILES_HOME/claude/pstack-models.md" "$HOME/.claude/pstack-models.md"
 rm -rf "$HOME/.claude/agent-docs"
 ln -svf "$DOTFILES_HOME/agent-docs" "$HOME/.claude/agent-docs"
 

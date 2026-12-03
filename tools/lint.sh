@@ -11,8 +11,9 @@ if ! ./tools/list-shell-files.sh | xargs shellcheck; then
 fi
 
 echo "Running ruff on Python files.."
-uv run --project whisper ruff check .
-if ! uv run --project whisper ruff format --check .; then
+: "${RUFF_VERSION:?run this through make lint, which sets RUFF_VERSION}"
+uvx "ruff@$RUFF_VERSION" check .
+if ! uvx "ruff@$RUFF_VERSION" format --check .; then
     echo
     echo "ruff format found unformatted files — run 'make format'"
     exit 1

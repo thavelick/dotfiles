@@ -13,6 +13,9 @@ fi
 echo "Running ruff on Python files.."
 (cd whisper && uv run ruff check .)
 
+echo "Testing Claude hooks.."
+python3 -m unittest discover -s claude/tests
+
 echo "Checking package files are alphabetically sorted.."
 ./tools/check-package-sort.sh
 

@@ -33,17 +33,53 @@ CHEAP_DEFAULTS = {"main", "master"}
 SEPARATORS = {";", "&&", "||", "|", "&", "(", ")", "\n", "|&", ";;"}
 # Flags whose next token is a value, so the value is never read as a flag.
 PR_VALUE_FLAGS = {
-    "-b", "--body", "-F", "--body-file", "-t", "--title", "-H", "--head",
-    "-R", "--repo", "-a", "--assignee", "-l", "--label", "-m", "--milestone",
-    "-p", "--project", "-r", "--reviewer", "-T", "--template",
-    "--add-assignee", "--add-label", "--add-project", "--add-reviewer",
-    "--remove-assignee", "--remove-label", "--remove-project",
-    "--remove-reviewer", "--attach",
+    "-b",
+    "--body",
+    "-F",
+    "--body-file",
+    "-t",
+    "--title",
+    "-H",
+    "--head",
+    "-R",
+    "--repo",
+    "-a",
+    "--assignee",
+    "-l",
+    "--label",
+    "-m",
+    "--milestone",
+    "-p",
+    "--project",
+    "-r",
+    "--reviewer",
+    "-T",
+    "--template",
+    "--add-assignee",
+    "--add-label",
+    "--add-project",
+    "--add-reviewer",
+    "--remove-assignee",
+    "--remove-label",
+    "--remove-project",
+    "--remove-reviewer",
+    "--attach",
 }
 API_FIELD_FLAGS = {"-f", "--raw-field", "-F", "--field"}
 API_VALUE_FLAGS = API_FIELD_FLAGS | {
-    "-H", "--header", "-X", "--method", "-q", "--jq", "-t", "--template",
-    "--input", "--hostname", "-p", "--preview", "--cache",
+    "-H",
+    "--header",
+    "-X",
+    "--method",
+    "-q",
+    "--jq",
+    "-t",
+    "--template",
+    "--input",
+    "--hostname",
+    "-p",
+    "--preview",
+    "--cache",
 }
 # `<<EOF`, `<<-'EOF'` or `<<"EOF"`, then everything up to a line that is
 # just that word.
@@ -74,7 +110,7 @@ def gh_args(segment):
     """Args after `gh` in a segment, or None if it doesn't run gh."""
     for i, token in enumerate(segment):
         if token == "gh" or token.endswith("/gh"):
-            return segment[i + 1:]
+            return segment[i + 1 :]
     return None
 
 
@@ -84,9 +120,9 @@ def flag_value(args, i, long_flag, short_flag):
     if token in (long_flag, short_flag):
         return (args[i + 1] if i + 1 < len(args) else ""), 2
     if token.startswith(long_flag + "="):
-        return token[len(long_flag) + 1:], 1
+        return token[len(long_flag) + 1 :], 1
     if short_flag and token.startswith(short_flag) and not token.startswith("--"):
-        return token[len(short_flag):].lstrip("="), 1
+        return token[len(short_flag) :].lstrip("="), 1
     return None
 
 
@@ -140,19 +176,31 @@ def api_bases(args):
 
 def merge_base_config(cwd):
     """`gh pr create` falls back to branch.<current>.gh-merge-base."""
+
     def git(*args):
         result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
         return result.stdout.strip()
+
     branch = git("branch", "--show-current")
     return git("config", f"branch.{branch}.gh-merge-base") if branch else ""
 
 
 def default_branch(cwd, repo):
-    cmd = ["gh", "repo", "view", "--json", "defaultBranchRef", "-q", ".defaultBranchRef.name"]
+    cmd = [
+        "gh",
+        "repo",
+        "view",
+        "--json",
+        "defaultBranchRef",
+        "-q",
+        ".defaultBranchRef.name",
+    ]
     if repo:
         cmd.append(repo)
     try:
-        result = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=10)
+        result = subprocess.run(
+            cmd, cwd=cwd, capture_output=True, text=True, timeout=10
+        )
     except (OSError, subprocess.TimeoutExpired):
         return None
     return result.stdout.strip() or None
@@ -189,11 +237,17 @@ def main():
     except ValueError:
         return
     if blocked:
-        print(json.dumps({"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": DENY_REASON,
-        }}))
+        print(
+            json.dumps(
+                {
+                    "hookSpecificOutput": {
+                        "hookEventName": "PreToolUse",
+                        "permissionDecision": "deny",
+                        "permissionDecisionReason": DENY_REASON,
+                    }
+                }
+            )
+        )
 
 
 if __name__ == "__main__":

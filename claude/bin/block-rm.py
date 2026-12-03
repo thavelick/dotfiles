@@ -74,11 +74,17 @@ def main():
     payload = json.load(sys.stdin)
     command = payload.get("tool_input", {}).get("command") or ""
     if "rm" in command and blocked(command):
-        print(json.dumps({"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": DENY_REASON,
-        }}))
+        print(
+            json.dumps(
+                {
+                    "hookSpecificOutput": {
+                        "hookEventName": "PreToolUse",
+                        "permissionDecision": "deny",
+                        "permissionDecisionReason": DENY_REASON,
+                    }
+                }
+            )
+        )
 
 
 if __name__ == "__main__":

@@ -12,6 +12,9 @@ MAKEFLAGS += --no-builtin-rules
 CONTAINER_NAME := dotfiles-debian-dev
 cmd ?=
 
+# Ruff version for lint and format, run through uvx
+export RUFF_VERSION := 0.13.0
+
 build: # Build the Docker test image (minimal Debian)
 	@echo "Building Docker test image.."
 	docker build -t zshrc-test .
@@ -74,7 +77,7 @@ lint-fix: # Auto-apply shellcheck fixes via 'shellcheck -f diff | patch'
 
 format: # Format Python files with ruff and JSON files with jq
 	@echo "Formatting Python files with ruff.."
-	(cd whisper && uv run ruff format .)
+	uvx ruff@$(RUFF_VERSION) format .
 	@echo "Formatting Claude settings.."
 	jq -S --indent 2 . claude/settings.json > claude/settings.json.tmp && mv claude/settings.json.tmp claude/settings.json
 

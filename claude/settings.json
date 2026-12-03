@@ -59,7 +59,7 @@
       {
         "hooks": [
           {
-            "command": "jq -r '.tool_input.command' | grep -qE '(^|[ ;&|])(rm|rmdir)( |$)' && printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Use trashit instead of rm/rmdir — moves items to trash for safety\"}}' || true",
+            "command": "$HOME/.claude/bin/block-rm.py",
             "type": "command"
           },
           {

@@ -19,3 +19,6 @@ arch/pkgbuilds/build/
 
 # Claude Code account-skill sync cache
 agent-skills/synced/
+
+# Python bytecode from running tests
+__pycache__/

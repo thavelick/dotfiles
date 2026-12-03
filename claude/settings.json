@@ -59,7 +59,7 @@
       {
         "hooks": [
           {
-            "command": "jq -r '.tool_input.command' | grep -qE '(^|[ ;&|])(rm|rmdir)( |$)' && printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Use trashit instead of rm/rmdir — moves items to trash for safety\"}}' || true",
+            "command": "jq -r '.tool_input.command' | sed -E 's/(^|[ ;&|])git +rm( |$)/\\1git-rm\\2/g' | grep -qE '(^|[ ;&|])(rm|rmdir)( |$)' && printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Use trashit instead of rm/rmdir — moves items to trash for safety. git rm is allowed.\"}}' || true",
             "type": "command"
           },
           {

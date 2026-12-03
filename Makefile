@@ -74,7 +74,7 @@ lint-fix: # Auto-apply shellcheck fixes via 'shellcheck -f diff | patch'
 
 format: # Format Python files with ruff and JSON files with jq
 	@echo "Formatting Python files with ruff.."
-	(cd whisper && uv run ruff format .)
+	uv run --project whisper ruff format .
 	@echo "Formatting Claude settings.."
 	jq -S --indent 2 . claude/settings.json > claude/settings.json.tmp && mv claude/settings.json.tmp claude/settings.json
 

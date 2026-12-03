@@ -34,7 +34,11 @@ ALLOW = [
 def run_hook(command):
     payload = json.dumps({"tool_input": {"command": command}})
     result = subprocess.run(
-        [sys.executable, str(HOOK)], input=payload, capture_output=True, text=True, check=True
+        [sys.executable, str(HOOK)],
+        input=payload,
+        capture_output=True,
+        text=True,
+        check=True,
     )
     return result.stdout
 
@@ -44,7 +48,9 @@ class BlockRmTest(unittest.TestCase):
         for command in DENY:
             with self.subTest(command=command):
                 output = json.loads(run_hook(command))
-                self.assertEqual(output["hookSpecificOutput"]["permissionDecision"], "deny")
+                self.assertEqual(
+                    output["hookSpecificOutput"]["permissionDecision"], "deny"
+                )
 
     def test_allows(self):
         for command in ALLOW:

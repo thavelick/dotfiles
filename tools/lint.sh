@@ -12,6 +12,11 @@ fi
 
 echo "Running ruff on Python files.."
 uv run --project whisper ruff check .
+if ! uv run --project whisper ruff format --check .; then
+    echo
+    echo "ruff format found unformatted files — run 'make format'"
+    exit 1
+fi
 
 echo "Testing Claude hooks.."
 python3 -m unittest discover -s claude/tests

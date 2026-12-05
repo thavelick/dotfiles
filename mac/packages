@@ -49,7 +49,7 @@ nmap
 node
 notmuch
 nowplaying-cli
-ollama
+ollama-app
 openvpn
 pandoc
 pkgconf

@@ -14,6 +14,21 @@ Answer a question that turns on an external fact, such as a regulation or a
 vendor's behaviour, from the primary source: fetch it, cite it, and say where
 it is silent.
 
+Before you tell the user to run a command, a query, or a step in a vendor's
+console, check that it applies here. Confirm in the repo that the feature it
+relies on exists: the extension, the table, the subscription. Confirm the
+syntax and where the page lives in the vendor's current docs. Leave out a step
+you could not confirm, or mark it unconfirmed. A query against a job-scheduler
+extension the database never installed, or a log query written for a log
+schema the vendor has since replaced, costs the user a round trip to learn it
+was never going to work.
+
+When you need the user to look at something only they can reach, such as a
+dashboard, a console, or a screenshot, ask for one check per message: the one
+whose answer most changes your next step. Say where to find it and what to
+send back ("Billing → Usage, the request count for the last 24 hours"). Keep
+the rest of the plan in your own notes, not in the message.
+
 ## Ticket and PR references
 
 Link every ticket or PR you mention. Make the link text its number, then a few

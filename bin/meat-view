@@ -21,8 +21,10 @@ Options:
   --excluded <file>   File holding `meatx prep` stderr, i.e. the generated
                       files it excluded before numbering.
   --note <text>       Prose about what was dropped and why.
-  --pr <number>       The PR this diff is against. Adds a GitHub link to the
-                      header and a copyable watch-checks-then-merge command.
+  --pr <number>       The PR this diff is against. Adds a GitHub link and the
+                      PR head's short SHA to the header, a copyable
+                      watch-checks-then-merge command, and a sidecar file
+                      <page>.head holding the full head SHA.
   --commit <rev>      The commit this diff is against. Adds a GitHub link to
                       the header. Mutually exclusive with --pr.
   --target <name>     Names the output file: pr-175, worktree, staged, a sha.
@@ -33,13 +35,14 @@ Options:
 
 Output goes to <repo>/scratch/meat-diffs/<target>.html, or $TMPDIR if that
 path is not git-ignored. Repeat runs are numbered (pr-175-2.html); prior
-renders are never overwritten.
+renders are never overwritten. With --pr, pr-175.head sits beside pr-175.html.
 
 Requirements:
   - bunx (renders via diff2html-cli)
   - qopen (only with --open)
   - git
-  - gh (only for --pr, and only to resolve the URL; falls back to the remote)
+  - gh (only for --pr: resolves the URL, falling back to the remote, and the
+    head SHA, which is left out if gh fails)
 """
 
 DIFF2HTML = "diff2html-cli@5.2.15"
@@ -111,7 +114,7 @@ def bullet_list(items):
     return "<ul>" + "".join(f"<li>{html.escape(i)}</li>" for i in items) + "</ul>"
 
 
-def build_band(summary, retention, dropped, excluded, note, link):
+def build_band(summary, retention, dropped, excluded, note, link, head):
     parts = []
     if summary:
         parts.append(f'<p class="meat-summary">{rich(summary)}</p>')
@@ -124,6 +127,8 @@ def build_band(summary, retention, dropped, excluded, note, link):
             'target="_blank" rel="noopener">'
             f"{html.escape(label)} on GitHub &rarr;</a>"
         )
+    if head:
+        chips.append(f'<span class="meat-chip">head <code>{html.escape(head[:8])}</code></span>')
     if retention:
         chips.append(f'<span class="meat-chip">{html.escape(retention)}</span>')
     if dropped:
@@ -193,6 +198,19 @@ def pr_link(number):
         base = github_base()
         url = f"{base}/pull/{number}" if base else ""
     return url, f"PR #{number}"
+
+
+def pr_head(number):
+    """Full SHA of the PR's head commit, or "" if gh can't say."""
+    try:
+        return subprocess.run(
+            ["gh", "pr", "view", str(number), "--json", "headRefOid", "-q", ".headRefOid"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return ""
 
 
 def commit_link(rev):
@@ -302,15 +320,20 @@ def main():
     title = args.title or target
 
     link = ("", "")
+    head = ""
     if args.pr:
         link = pr_link(args.pr)
+        head = pr_head(args.pr)
+        if not head:
+            print("Notice: could not resolve the PR head SHA; rendering without it.",
+                  file=sys.stderr)
     elif args.commit:
         link = commit_link(args.commit)
     if (args.pr or args.commit) and not link[0]:
         print("Notice: could not resolve a GitHub URL; rendering without a link.",
               file=sys.stderr)
 
-    band = build_band(summary, retention, dropped, excluded, args.note, link)
+    band = build_band(summary, retention, dropped, excluded, args.note, link, head)
     footer = build_footer(args.pr) if args.pr else ""
 
     tmpl = read(TEMPLATE)
@@ -347,6 +370,10 @@ def main():
         die(f"diff2html failed (exit {e.returncode})")
     finally:
         os.unlink(tmpl_path)
+
+    if head:
+        with open(os.path.splitext(out)[0] + ".head", "w", encoding="utf-8") as f:
+            f.write(head + "\n")
 
     print(out)
     if args.open:

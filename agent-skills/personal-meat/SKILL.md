@@ -188,6 +188,19 @@ copyable *watch checks, then merge* command at the bottom — the same one the
 `personal-merge` skill runs — behind a copy-to-clipboard button. Leave both off for
 `-w` and `-staged`; there is nothing to link to.
 
+`--pr` also records the PR head commit the page abridged: its short SHA in the
+header, and the full SHA in a sidecar beside the page (`pr-175.head` next to
+`pr-175.html`, `pr-175-2.head` next to `pr-175-2.html`). To tell whether a
+page is still current, compare its sidecar with the PR's head now:
+
+```sh
+[ "$(cat scratch/meat-diffs/pr-175.head)" = "$(gh pr view 175 --json headRefOid -q .headRefOid)" ] \
+  && echo current || echo stale
+```
+
+Stale means commits landed after the page was rendered; abridge again. A page
+with no `.head` sidecar predates this and cannot be checked this way.
+
 The page carries its own provenance, which is why the flags matter. `--orig`
 lets it derive which files were dropped whole, by comparing `$STATE`'s file list
 against the reading diff's. `--excluded` surfaces what `prep` skipped as

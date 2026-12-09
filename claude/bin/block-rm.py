@@ -12,7 +12,12 @@ command denies it, which covers `xargs rm`, `sudo rm`, `find -exec rm` and
   directory, `~/.claude/projects/<project>/memory/`, so agents can delete
   stale memories. Paths must be absolute or start with `~` or `$HOME`, and
   may not hold globs or other variables. The project comes from the hook
-  payload's transcript_path.
+  payload's transcript_path, which must sit under Claude's projects
+  directory (`$CLAUDE_CONFIG_DIR/projects`, or `~/.claude/projects`).
+
+If the hook itself fails, it denies any command containing rm, or every
+command when it can't read one: Claude Code runs the command when a hook
+crashes.
 
 Tokenizes with shlex, so rm inside a quoted string, such as a commit
 message, is part of a longer argument and never matches. Heredoc bodies are
@@ -65,14 +70,27 @@ def program(token):
     return token.rsplit("/", 1)[-1]
 
 
+def projects_root():
+    config = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+    return Path(os.path.realpath(config)) / "projects"
+
+
 def memory_dir(transcript_path):
-    """The memory directory of the project that owns the transcript."""
+    """The memory directory of the project that owns the transcript.
+
+    Only a transcript under Claude's own projects directory counts.
+    """
     if not transcript_path:
         return None
-    for parent in Path(transcript_path).parents:
-        if parent.parent.name == "projects":
-            return Path(os.path.realpath(parent / "memory"))
-    return None
+    root = projects_root()
+    try:
+        parts = Path(os.path.realpath(transcript_path)).relative_to(root).parts
+    except ValueError:
+        return None
+    # The project directory, then at least the transcript file below it.
+    if len(parts) < 2:
+        return None
+    return root / parts[0] / "memory"
 
 
 def in_memory_dir(arg, memory):
@@ -121,11 +139,30 @@ def blocked(command, memory=None):
         return bool(RAW_RM.search(command))
 
 
-def main():
-    payload = json.load(sys.stdin)
+def should_deny(payload):
     command = payload.get("tool_input", {}).get("command") or ""
     memory = memory_dir(payload.get("transcript_path"))
-    if "rm" in command and blocked(command, memory):
+    return "rm" in command and blocked(command, memory)
+
+
+def fallback_command(raw):
+    """The command from a payload the hook failed on, or None if unreadable."""
+    try:
+        command = json.loads(raw)["tool_input"]["command"]
+    except Exception:
+        return None
+    return command if isinstance(command, str) else None
+
+
+def main():
+    raw = sys.stdin.read()
+    try:
+        deny = should_deny(json.loads(raw))
+    except Exception:
+        # Claude Code runs the command when a hook crashes, so fail closed.
+        command = fallback_command(raw)
+        deny = command is None or "rm" in command
+    if deny:
         print(
             json.dumps(
                 {

@@ -59,7 +59,9 @@ def run_hook(command, transcript_path=None, home=None):
     payload = {"tool_input": {"command": command}}
     if transcript_path:
         payload["transcript_path"] = transcript_path
-    env = {**os.environ, "HOME": home} if home else None
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+    if home:
+        env["HOME"] = home
     result = subprocess.run(
         [sys.executable, str(HOOK)],
         input=json.dumps(payload),
@@ -116,9 +118,42 @@ class OwnMemoryTest(unittest.TestCase):
         )
         self.assertEqual(self.hook("rm ~/.claude/projects/proj/memory/a.md"), "")
 
+    def test_denies_transcript_outside_claude_projects(self):
+        self.transcript = f"{self.home}/elsewhere/projects/proj/session.jsonl"
+        self.assertIn(
+            '"deny"', self.hook("rm {home}/elsewhere/projects/proj/memory/a.md")
+        )
+
+    def test_denies_on_malformed_transcript(self):
+        for transcript in [123, ["a"], {"a": 1}]:
+            with self.subTest(transcript=transcript):
+                self.transcript = transcript
+                self.assertIn(
+                    '"deny"', self.hook("rm ~/.claude/projects/proj/memory/a.md")
+                )
+
     def test_denies_without_transcript(self):
         output = run_hook("rm ~/.claude/projects/proj/memory/a.md", home=self.home)
         self.assertIn('"deny"', output)
+
+
+class FailClosedTest(unittest.TestCase):
+    def raw_hook(self, stdin):
+        result = subprocess.run(
+            [sys.executable, str(HOOK)],
+            input=stdin,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return result.stdout
+
+    def test_denies_unreadable_payload(self):
+        self.assertIn('"deny"', self.raw_hook("not json"))
+
+    def test_allows_non_rm_command_after_failure(self):
+        payload = {"tool_input": {"command": "ls"}, "transcript_path": 123}
+        self.assertEqual(self.raw_hook(json.dumps(payload)), "")
 
 
 if __name__ == "__main__":

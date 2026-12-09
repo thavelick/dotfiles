@@ -57,7 +57,7 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 ### 4. Spawn both sub-agents in parallel
 
-Send a single message with two `Agent` tool calls. Use the `general-purpose` subagent for both.
+Send a single message with two `Agent` tool calls, each with `run_in_background: false`, so you wait for both sets of findings before step 5. The `Agent` tool otherwise runs in the background, and a skill running inside a subagent would end its turn and report no findings. Use the `general-purpose` subagent for both.
 
 **Standards sub-agent prompt** — include:
 

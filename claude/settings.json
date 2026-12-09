@@ -139,9 +139,7 @@
       "Bash(npx supabase*)",
       "Bash(npx -y supabase*)",
       "Bash(npx --yes supabase*)",
-      "Bash(sudo *)",
-      "Bash(rm *)",
-      "Bash(rm -*)"
+      "Bash(sudo *)"
     ]
   },
   "promptSuggestionEnabled": false,

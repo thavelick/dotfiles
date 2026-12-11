@@ -23,6 +23,11 @@ extension the database never installed, or a log query written for a log
 schema the vendor has since replaced, costs the user a round trip to learn it
 was never going to work.
 
+Write a command the user will run, in chat or in a PR or ticket body, so it
+works pasted into zsh, their shell. Prompt for a secret with
+`printf 'Token: '; read -rs TOKEN; echo`, because bash's
+`read -rs -p "Token: " TOKEN` fails in zsh with "no coprocess".
+
 When you need the user to look at something only they can reach, such as a
 dashboard, a console, or a screenshot, ask for one check per message: the one
 whose answer most changes your next step. Say where to find it and what to

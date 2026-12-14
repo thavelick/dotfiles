@@ -1,5 +1,3 @@
--- Code suggestions from nanbeige-fim, a model trained in ~/Projects/nanbeige-fim
--- and run by Ollama on this machine
 local has_minuet, minuet = pcall(require, 'minuet')
 if not has_minuet then
   return
@@ -25,6 +23,13 @@ end
 
 local fim = require('minuet.config').default_fim_template
 
+local whole_file_for_trim_functions = 1000000
+
+local nanbeige_trained_filetypes = {
+  'python', 'sh', 'bash', 'zsh', 'lua', 'html', 'css',
+  'javascript', 'javascriptreact', 'typescript', 'typescriptreact',
+}
+
 local suggest_automatically = true
 vim.keymap.set('n', '<leader>ta', function()
   suggest_automatically = not suggest_automatically
@@ -34,11 +39,9 @@ end, {desc = 'Toggle automatic AI suggestions'})
 minuet.setup({
   provider = 'openai_fim_compatible',
   n_completions = 1,
-  -- big enough to hand trim_before and trim_after the whole file
-  context_window = 1000000,
+  context_window = whole_file_for_trim_functions,
   -- the first request after idle waits for Ollama to load the model
   request_timeout = 10,
-  -- suggest after a short pause in typing, unless <leader>ta turned it off
   debounce = 300,
   throttle = 0,
   enable_predicates = { function() return suggest_automatically end },
@@ -61,17 +64,12 @@ minuet.setup({
         max_tokens = 128,
         temperature = 0.2,
         top_p = 0.9,
-        -- without this it carries on past the code you wanted
         stop = { '\n\n' },
       },
     },
   },
   virtualtext = {
-    -- the languages nanbeige-fim was trained on; <C-l> works in any file
-    auto_trigger_ft = {
-      'python', 'sh', 'bash', 'zsh', 'lua', 'html', 'css',
-      'javascript', 'javascriptreact', 'typescript', 'typescriptreact',
-    },
+    auto_trigger_ft = nanbeige_trained_filetypes,
     keymap = {
       next = '<C-l>', -- also requests a suggestion when none is showing
       accept = '<C-j>',
@@ -80,32 +78,32 @@ minuet.setup({
   },
 })
 
--- Have Ollama read the code around the cursor on entering insert mode, so
--- the first suggestion doesn't wait for it
 local not_code = { [''] = true, gitcommit = true, markdown = true, text = true }
 local reading
+local function prefill_ollama_cache()
+  if vim.bo.buftype ~= '' or not_code[vim.bo.filetype] then
+    return
+  end
+  local utils = require('minuet.utils')
+  local context = utils.get_context(utils.make_cmp_context())
+  local ollama = minuet.config.provider_options.openai_fim_compatible
+  local template = ollama.template
+  local request = vim.json.encode({
+    model = ollama.model,
+    prompt = template.prompt(context.lines_before, context.lines_after, context.opts),
+    suffix = template.suffix(context.lines_before, context.lines_after, context.opts),
+    max_tokens = 1,
+  })
+  if reading then
+    reading:kill('sigterm')
+  end
+  reading = vim.system({
+    'curl', '-s', '--max-time', '30', ollama.end_point,
+    '-H', 'Content-Type: application/json', '-d', '@-',
+  }, { stdin = request })
+end
+
 vim.api.nvim_create_autocmd('InsertEnter', {
   group = vim.api.nvim_create_augroup('MinuetReadAhead', { clear = true }),
-  callback = vim.schedule_wrap(function()
-    if vim.bo.buftype ~= '' or not_code[vim.bo.filetype] then
-      return
-    end
-    local utils = require('minuet.utils')
-    local context = utils.get_context(utils.make_cmp_context())
-    local ollama = minuet.config.provider_options.openai_fim_compatible
-    local template = ollama.template
-    local request = vim.json.encode({
-      model = ollama.model,
-      prompt = template.prompt(context.lines_before, context.lines_after, context.opts),
-      suffix = template.suffix(context.lines_before, context.lines_after, context.opts),
-      max_tokens = 1,
-    })
-    if reading then
-      reading:kill('sigterm')
-    end
-    reading = vim.system({
-      'curl', '-s', '--max-time', '30', ollama.end_point,
-      '-H', 'Content-Type: application/json', '-d', '@-',
-    }, { stdin = request })
-  end),
+  callback = vim.schedule_wrap(prefill_ollama_cache),
 })

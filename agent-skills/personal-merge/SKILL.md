@@ -46,8 +46,10 @@ stacked PR (one opened with `gh stack`) merges with
 
 - From the PR's own branch checkout, `--delete-branch` has already switched
   the working copy to main, pulled it, and deleted the local branch, so the
-  user needs no `git checkout main` or `git branch -d`. From any other
-  checkout of the repo: when `git status -sb` shows it on the default branch
-  with no changes, `git pull --ff-only`; otherwise leave it and say why.
+  user needs no `git checkout main` or `git branch -d`.
+- Run `bash <this skill>/scripts/pull-checkouts.sh`. It fast-forwards every
+  worktree on the default branch, local edits included, and skips the rest.
+  When it exits 1, stop and pass on each `FAILED` block as printed: the files,
+  the stash entry and the commands that finish the pull are the user's to run.
 - Report the result, the skipped checks by name, and whether you updated the
   branch.

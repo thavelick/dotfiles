@@ -15,6 +15,9 @@ cmd ?=
 # Ruff version for lint and format, run through uvx
 export RUFF_VERSION := 0.13.0
 
+# Canonical form of claude/settings.json, used by format and the git clean filter
+CLAUDE_SETTINGS_JQ := jq -S --indent 2 .
+
 build: # Build the Docker test image (minimal Debian)
 	@echo "Building Docker test image.."
 	docker build -t zshrc-test .
@@ -79,11 +82,13 @@ format: # Format Python files with ruff and JSON files with jq
 	@echo "Formatting Python files with ruff.."
 	uvx ruff@$(RUFF_VERSION) format .
 	@echo "Formatting Claude settings.."
-	jq -S --indent 2 . claude/settings.json > claude/settings.json.tmp && mv claude/settings.json.tmp claude/settings.json
+	$(CLAUDE_SETTINGS_JQ) claude/settings.json > claude/settings.json.tmp && mv claude/settings.json.tmp claude/settings.json
 
-install-hooks: # Wire tools/git-hooks/ into this repo via core.hooksPath
+install-hooks: # Wire tools/git-hooks/ and the settings.json clean filter into this repo
 	@echo "Setting core.hooksPath to tools/git-hooks.."
 	git config core.hooksPath tools/git-hooks
+	@echo "Setting the claude-settings clean filter.."
+	git config filter.claude-settings.clean '$(CLAUDE_SETTINGS_JQ)'
 
 check-secret: # Check file or directory for secrets using gitleaks (Usage: make check-secret TARGET=path)
 	@if [ -z "$(TARGET)" ]; then \

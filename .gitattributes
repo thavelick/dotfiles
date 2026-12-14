@@ -1,0 +1,4 @@
+# Claude Code rewrites settings.json through its symlink and reorders keys.
+# The clean filter (set by `make install-hooks`) sorts it before git compares
+# or commits it, so a reorder alone is not a change.
+claude/settings.json filter=claude-settings

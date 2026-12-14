@@ -35,6 +35,7 @@ require('packer').startup(function(use)
   use 'jdonaldson/vaxe'
   use 'folke/snacks.nvim'
   use {'coder/claudecode.nvim', requires = 'folke/snacks.nvim'}
+  use 'milanglacier/minuet-ai.nvim'
 end)
 
 -- Key timeout
@@ -231,3 +232,5 @@ vim.keymap.set("n", "<leader>cd", "<cmd>ClaudeCodeDiffDeny<cr>", { desc = "Deny 
 local review = require('review')
 vim.keymap.set('n', '<leader>rr', review.vs_head, {desc = 'Review working tree vs HEAD'})
 vim.keymap.set('n', '<leader>rR', review.vs_merge_base, {desc = 'Review vs merge-base with main'})
+
+require('autocomplete')

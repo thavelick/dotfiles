@@ -1,0 +1,10 @@
+# Initramfs only: DHCP on any wired port so Clevis can reach Tang.
+[Match]
+Type=ether
+
+[Network]
+DHCP=ipv4
+
+# In the initramfs networkd keeps DHCP addresses after it stops by default.
+# Drop them at switch-root so the booted system starts clean.
+KeepConfiguration=no

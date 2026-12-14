@@ -1,0 +1,54 @@
+#!/bin/bash
+# mkinitcpio hook: unlock a Clevis-bound LUKS root with Tang over wired
+# ethernet. Goes with sd-encrypt, which still shows the passphrase prompt.
+# clevis-luks-askpass answers that prompt as soon as Tang does, retrying every
+# half second, so a missing dongle or a down Tang server only means typing.
+
+build() {
+    # Always added: autodetect drops r8152 when the dongle is unplugged at
+    # build time. Its firmware comes along with it.
+    add_module r8152
+
+    add_systemd_unit systemd-networkd.service
+    local socket
+    for socket in systemd-networkd.socket systemd-networkd-varlink.socket \
+                  systemd-networkd-resolve-hook.socket; do
+        [[ -e /usr/lib/systemd/system/$socket ]] && add_systemd_unit "$socket"
+    done
+    add_symlink /etc/systemd/system/sysinit.target.wants/systemd-networkd.service \
+                /usr/lib/systemd/system/systemd-networkd.service
+    add_file /usr/lib/tang-unlock/50-tang-unlock.network \
+             /etc/systemd/network/50-tang-unlock.network
+    # networkd drops to this user
+    grep '^systemd-network:' /etc/passwd >>"$BUILDROOT/etc/passwd"
+    grep '^systemd-network:' /etc/group >>"$BUILDROOT/etc/group"
+
+    add_binary bash
+    add_binary cryptsetup
+    add_binary jose
+    add_binary curl
+    # The clevis scripts use GNU grep and sed options that busybox's applets,
+    # already at /usr/bin, may lack. /usr/local/bin comes first in PATH.
+    add_binary grep /usr/local/bin/grep
+    add_binary sed /usr/local/bin/sed
+    add_binary clevis
+    add_binary clevis-decrypt
+    add_binary clevis-decrypt-tang
+    add_binary clevis-decrypt-sss
+    add_binary clevis-luks-common-functions
+    add_binary /usr/lib/clevis-luks-askpass
+    add_binary /usr/lib/systemd/systemd-reply-password
+
+    add_systemd_unit clevis-luks-askpass.service
+    add_systemd_unit clevis-luks-askpass.path
+    add_symlink /etc/systemd/system/sysinit.target.wants/clevis-luks-askpass.path \
+                /usr/lib/systemd/system/clevis-luks-askpass.path
+}
+
+help() {
+    cat <<HELPEOF
+Unlocks a Clevis-bound LUKS root with Tang over wired ethernet (r8152 USB
+dongle or any other wired card the initramfs has a driver for). Use with
+sd-encrypt.
+HELPEOF
+}

@@ -1,0 +1,18 @@
+# Maintainer: Tristan Havelick <tristan@havelick.com>
+
+pkgname=tang-unlock
+pkgver=1
+pkgrel=1
+pkgdesc="mkinitcpio hook: unlock the LUKS root with Clevis and Tang over wired ethernet"
+arch=('any')
+license=('MIT')
+depends=('mkinitcpio' 'clevis' 'curl' 'cryptsetup')
+source=('tang-unlock.install-hook'
+        '50-tang-unlock.network')
+sha256sums=('ad9452e3cefce80bd8ff77517c85f2a4ffdcbb767ed25cb3eb5938bd5a3645d3'
+            '6b37c205d1273761f45e25f193db12be879e36853b684eb63a952c372296d234')
+
+package() {
+  install -Dm644 tang-unlock.install-hook "$pkgdir/usr/lib/initcpio/install/tang-unlock"
+  install -Dm644 50-tang-unlock.network "$pkgdir/usr/lib/tang-unlock/50-tang-unlock.network"
+}

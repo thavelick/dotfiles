@@ -233,8 +233,7 @@ local review = require('review')
 vim.keymap.set('n', '<leader>rr', review.vs_head, {desc = 'Review working tree vs HEAD'})
 vim.keymap.set('n', '<leader>rR', review.vs_merge_base, {desc = 'Review vs merge-base with main'})
 
--- AI completion from a local Ollama model: nanbeige-fim, trained in
--- ~/Projects/nanbeige-fim, or qwen3-minuet, created by vim/minuet-model.sh
+-- AI completion from nanbeige-fim, a model trained in ~/Projects/nanbeige-fim
 local has_minuet, minuet = pcall(require, 'minuet')
 if has_minuet then
   -- Ollama only rereads the prompt from its first change, so keep the start of

@@ -152,6 +152,17 @@ vim.api.nvim_create_autocmd('FileChangedShell', {
 -- highlight all search matches
 vim.o.hlsearch = true
 
+-- HTML files: 2-space indentation with spaces
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'html',
+  callback = function()
+    vim.bo.shiftwidth = 2
+    vim.bo.tabstop = 2
+    vim.bo.softtabstop = 2
+    vim.bo.expandtab = true
+  end,
+})
+
 -- wrap long lines at word boundaries instead of mid-word
 vim.o.linebreak = true
 

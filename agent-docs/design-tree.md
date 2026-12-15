@@ -1,14 +1,14 @@
 # Design tree
 
-`/grilling` builds a design tree before it asks the user anything.
+`/grilling` builds a design tree before it proposes anything.
 This doc says how to build it and how to sort its leaves.
 
 ## The tree
 
 A **design tree** maps a plan as decisions: every decision branches into the
 decisions that hang off it. The **frontier** is every decision whose
-prerequisites are settled, the questions you can ask now without guessing at
-answers you have not heard.
+prerequisites are settled or proposed: the proposals you can make now, each
+resting only on answers the user gave or on picks you are proposing beside it.
 
 The tree is built when each leaf is one of these:
 
@@ -17,7 +17,7 @@ The tree is built when each leaf is one of these:
   would settle it: the missing command, the sandbox probe, or the action only
   the user can take
 - a **shape line**: what the change does where no credible alternative exists
-- a **tagged question**
+- a **tagged proposal**
 
 ## Facts
 
@@ -34,24 +34,23 @@ with the same facts. Write the second option. When no credible one exists,
 the leaf is a shape line. When the only way to settle a leaf is to choose, it
 is a decision even when the choice looks obvious.
 
-Write each decision in the format in [question-format.md](question-format.md).
-The clause of why names what the losing options cost, so it holds for the
-pick alone. A decision with no recommendable answer is a fact still unfound;
-go find it.
+Write each decision as a proposal in the format in
+[question-format.md](question-format.md). A decision with no pick you can
+recommend is a fact still unfound; go find it.
 
 When the work is large enough to span several PRs, how it splits into PRs is
 a decision on the tree.
 
 ## Sorting
 
-Tag every question after its title: `❓ **Q2** - **<title>** (fork, one-way):`.
-The tag says when the user answers it.
+Tag every proposal after its title: `📌 **P2 - <title>** (fork, one-way):`.
+The tag says how closely the user reads it.
 
-A **load-bearing** question is answered before the work starts. Give it each
+A **load-bearing** proposal is settled before the work starts. Give it each
 tag that applies:
 
-- **fork**: its answer makes another question irrelevant, or changes that
-  question's options.
+- **fork**: overriding it makes another proposal irrelevant, or changes that
+  proposal's options.
 - **one-way**: a switch to another option after the work is built changes a
   lot, for example stored data, a schema, a vendor setup, or code that many
   callers adopt.
@@ -60,10 +59,10 @@ tag that applies:
   deadline, a contradiction of a recorded decision such as an ADR, or copy
   that changes what end users are told is true.
 
-Every other question is **deferrable**, tagged `(deferrable)`: naming,
+Every other proposal is **deferrable**, tagged `(deferrable)`: naming,
 ordering, defaults, how the work is bundled into PRs, tooling that is free,
 copy that changes only how a thing is said, which of two equivalent seams to
-build on. It goes ahead on the recommendation unless the user overrides it.
+build on. It goes ahead on the pick unless the user overrides it.
 
-A child of an open fork is asked with it, its title ending "(if Q1 is B)".
-Grandchildren wait until the fork is answered.
+A proposal that rests on another open proposal assumes that one's pick, its
+tag ending "if P1 is A": `(one-way, if P1 is A)`.

@@ -17,8 +17,10 @@ rclone/rclone.conf
 # PKGBUILD artifacts
 arch/pkgbuilds/build/
 
-# Claude Code account-skill sync cache
+# Claude Code account-skill sync cache, and the folder the sync moves removed
+# skills into. The .Trash line above matches it for git on macOS, but not for ruff.
 agent-skills/synced/
+agent-skills/.trash/
 
 # Python bytecode from running tests
 __pycache__/

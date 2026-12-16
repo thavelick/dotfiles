@@ -125,7 +125,10 @@ vim.g.ale_linters = {
   html = {'tidy'},
   python = {'ruff'}
 }
-vim.g.ale_fixers = { python = {'ruff', 'ruff_format'} }
+vim.g.ale_fixers = {
+  javascript = {'prettier'},
+  python = {'ruff', 'ruff_format'}
+}
 vim.g.ale_fix_on_save = 1
 
 -- Function to trim trailing whitespace

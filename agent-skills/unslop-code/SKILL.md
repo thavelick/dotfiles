@@ -13,6 +13,7 @@ Check the diff against main and remove AI-generated slop introduced in the branc
 - Defensive checks or try/catch blocks that are abnormal for trusted code paths
 - Casts to `any` used only to bypass type issues
 - Deeply nested code that should be simplified with early returns
+- Regex comments that explain intent inline. In a verbose regex, each inline comment reads its token in plain English ("followed by whitespace or the end of the text"), and the reason for the pattern goes in a block comment above it
 - Other patterns inconsistent with the file and surrounding codebase
 
 ## Guardrails

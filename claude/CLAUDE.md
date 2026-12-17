@@ -20,7 +20,5 @@ Keep a foreground command under about 30 seconds. Run anything longer, such as a
 
 Use command-line tools, such as `dd` to flash a card. Ask before you install or open a GUI app on my Mac.
 
-Read `~/.claude/agent-docs/local-ml.md` before you run a machine-learning job on my Mac.
-
 @~/.claude/pstack-models.md
 @~/Projects/workbench/private-global.md

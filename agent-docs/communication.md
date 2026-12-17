@@ -10,6 +10,14 @@ The user sees only your reply, not your tool output, so restate what a command
 or agent returned. Report a gate (typecheck, lint, tests, CI) only when it
 failed, flaked or did not run.
 
+When the user asks a curious question, such as "is that an audio
+hallucination?", answer it and stop. Gather only the evidence the answer
+needs, and offer a fix in one sentence at most.
+
+Fold long logs, command output and secondary detail in a raw `<details>`
+element, so the answer itself stays short. The chat renders it as a toggle.
+Leave a blank line after `</summary>` so the Markdown inside renders.
+
 Answer a question that turns on an external fact, such as a regulation or a
 vendor's behaviour, from the primary source: fetch it, cite it, and say where
 it is silent.
@@ -24,7 +32,8 @@ schema the vendor has since replaced, costs the user a round trip to learn it
 was never going to work.
 
 Write a command the user will run, in chat or in a PR or ticket body, so it
-works pasted into zsh, their shell. Prompt for a secret with
+works pasted into zsh, their shell. Write it bare, without a `!` prefix, because
+the user pastes it into their own terminal. Prompt for a secret with
 `printf 'Token: '; read -rs TOKEN; echo`, because bash's
 `read -rs -p "Token: " TOKEN` fails in zsh with "no coprocess".
 

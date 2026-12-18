@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+usage() {
+    cat <<EOF
+Usage: ship-output [-d DEST] [--] COMMAND [ARGS...]
+
+Run COMMAND here, save its combined stdout and stderr to a timestamped log,
+copy the log with scp to DEST, and print the remote path.
+
+For when an agent on another machine needs this machine's output and can't
+reach it: run the command here, then paste the printed path to the agent.
+
+Options:
+  -d DEST     scp destination directory, such as user@host:logs
+              (default: \$SHIP_OUTPUT_DEST)
+  -h, --help  Show this help
+
+The log keeps a copy in \${XDG_STATE_HOME:-~/.local/state}/ship-output/. Its
+first line is the command and its last line is the exit status. The output
+also prints to the terminal as it runs. ship-output exits with the
+command's status, or 1 if the copy fails.
+
+Examples:
+  ship-output -d me@laptop:logs -- make test
+  SHIP_OUTPUT_DEST=me@laptop:logs ship-output journalctl -u nginx -n 200
+  ship-output -d me@laptop: sh -c 'dmesg | tail -50'
+EOF
+}
+
+dest="${SHIP_OUTPUT_DEST:-}"
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -h|--help) usage; exit 0 ;;
+        -d) [[ $# -ge 2 ]] || { echo "ship-output: -d needs a destination" >&2; exit 1; }
+            dest="$2"; shift 2 ;;
+        --) shift; break ;;
+        *) break ;;
+    esac
+done
+
+if [[ $# -eq 0 ]]; then
+    usage >&2
+    exit 1
+fi
+if [[ -z "$dest" ]]; then
+    echo "ship-output: give a destination with -d or SHIP_OUTPUT_DEST" >&2
+    exit 1
+fi
+
+log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/ship-output"
+mkdir -p "$log_dir"
+name="$(printf %s "${1##*/}" | tr -c 'A-Za-z0-9._-' '_')-$(hostname -s)-$(date +%Y%m%d-%H%M%S).log"
+log="$log_dir/$name"
+
+{
+    printf '$'
+    printf ' %q' "$@"
+    printf '\n'
+} > "$log"
+"$@" 2>&1 | tee -a "$log"
+status=${PIPESTATUS[0]}
+printf '[exit %d]\n' "$status" >> "$log"
+
+case "$dest" in
+    *:|*/) remote="$dest$name" ;;
+    *) remote="$dest/$name" ;;
+esac
+if ! scp -q "$log" "$remote"; then
+    echo "ship-output: scp to $remote failed; the log is at $log" >&2
+    exit 1
+fi
+echo "$remote"
+exit "$status"

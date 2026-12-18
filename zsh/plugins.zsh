@@ -48,7 +48,7 @@ if command_exists fzf; then
     fi
 fi
 
-# Nag runner - only run if it exists
-if [[ -f $HOME/Projects/nag-runner/nag_runner.py ]] && command_exists python3; then
+# Nag runner - only run in a terminal, since it prompts for input
+if [[ -t 0 && -f $HOME/Projects/nag-runner/nag_runner.py ]] && command_exists python3; then
     $HOME/Projects/nag-runner/nag_runner.py
 fi

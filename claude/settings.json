@@ -63,6 +63,14 @@
             "type": "command"
           },
           {
+            "command": "$HOME/.claude/bin/block-sleep-loop.py",
+            "type": "command"
+          },
+          {
+            "command": "$HOME/.claude/bin/writing-skills-check",
+            "type": "command"
+          },
+          {
             "command": "jq -r '.tool_input.command' | grep -qE '(^|[ ;&|()`$])gh( |$)' && printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"GitHub identity: @thavelick. @me works in gh CLI filters (--assignee @me, --author @me, search syntax) but NOT in @-mentions, commit co-author trailers, URLs, or most GraphQL login args — use @thavelick literally there.\"}}' || true",
             "type": "command"
           },

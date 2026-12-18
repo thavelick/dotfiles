@@ -23,7 +23,6 @@ vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
 require('packer').startup(function(use)
-  use {'ThePrimeagen/harpoon', branch = 'harpoon2', requires = 'nvim-lua/plenary.nvim'}
   use 'dense-analysis/ale'
   use 'folke/which-key.nvim'
   use 'neovim/nvim-lspconfig'
@@ -197,23 +196,6 @@ vim.lsp.enable('pyright')
 vim.lsp.enable('esbonio')
 vim.lsp.enable('ts_ls')
 vim.lsp.enable('lua_ls')
-
--- Harpoon configuration
-local harpoon = require("harpoon")
-
-harpoon:setup()
-
-vim.keymap.set("n", "<leader>a", function() harpoon:list():append() end, { desc = "Add current file to Harpoon list" })
-vim.keymap.set("n", "<C-h>", function() harpoon.ui:toggle_quick_menu(harpoon:list()) end)
-
-vim.keymap.set("n", "<C-t>", function() harpoon:list():select(1) end)
-vim.keymap.set("n", "<C-n>", function() harpoon:list():select(2) end)
-vim.keymap.set("n", "<C-s>", function() harpoon:list():select(3) end)
-vim.keymap.set("n", "<C-e>", function() harpoon:list():select(4) end)
-
--- Toggle previous & next buffers stored within Harpoon list
-vim.keymap.set("n", "<C-S-P>", function() harpoon:list():prev() end)
-vim.keymap.set("n", "<C-S-N>", function() harpoon:list():next() end)
 
 -- Claude Code configuration
 require("claudecode").setup({

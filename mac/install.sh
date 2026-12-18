@@ -13,5 +13,6 @@ fi
 "$DOTFILES_HOME"/npm/setup.sh
 "$DOTFILES_HOME"/uv/setup.sh
 "$DOTFILES_HOME"/git/setup.sh
+"$DOTFILES_HOME"/nag_runner/setup.sh
 "$DOTFILES_HOME"/tmux/setup.sh
 "$DOTFILES_HOME"/sfx/setup.sh

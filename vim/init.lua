@@ -194,7 +194,9 @@ vim.api.nvim_create_autocmd('LspAttach', {
 vim.lsp.enable('clangd')
 vim.lsp.enable('pyright')
 vim.lsp.enable('esbonio')
-vim.lsp.enable('ts_ls')
+-- TypeScript 7 ships its language server inside tsc, not as a tsgo binary
+vim.lsp.config('tsgo', { cmd = { 'tsc', '--lsp', '--stdio' } })
+vim.lsp.enable('tsgo')
 vim.lsp.enable('lua_ls')
 
 -- Claude Code configuration

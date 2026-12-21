@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Clean up old scratch and trash files across ~/Projects.
+
+An item directly inside a project's scratch/ moves to the home trash once its
+newest file is 30 days old. An item in a project's .Trash or in the home trash
+is permanently deleted 30 days after it was trashed. Items that git tracks are
+left alone.
+
+The home trash is ~/.Trash on macOS and ~/.cache/trash on Linux, as in trashit.
+"""
+
+import argparse
+import os
+import shutil
+import stat
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+MAX_AGE_SECONDS = 30 * 24 * 60 * 60
+WORKTREE_FOLDER_SUFFIXES = ("-worktrees", "-wt")
+# Finder keeps the trash's "Put Back" locations here.
+IGNORED_NAMES = {".DS_Store"}
+
+
+def env_without_git():
+    """The environment without GIT_DIR and the like, which a git hook sets.
+
+    They would make git answer for the hook's repo instead of the project.
+    """
+    return {
+        name: value for name, value in os.environ.items() if not name.startswith("GIT_")
+    }
+
+
+def raise_error(error):
+    raise error
+
+
+def is_real_dir(path):
+    return path.is_dir() and not path.is_symlink()
+
+
+def subfolders(folder):
+    return sorted(path for path in folder.iterdir() if is_real_dir(path))
+
+
+def find_projects(projects_dir):
+    """Every project in ~/Projects, and every worktree in its worktree folders."""
+    if not projects_dir.is_dir():
+        return []
+    projects = subfolders(projects_dir)
+    for project in list(projects):
+        if project.name.endswith(WORKTREE_FOLDER_SUFFIXES):
+            projects += subfolders(project)
+    return projects
+
+
+def tracked_names(project, folder_name):
+    """Names of the items directly inside the folder that git tracks files in."""
+    if not (project / ".git").exists():
+        return set()
+    output = subprocess.run(
+        ["git", "-C", str(project), "ls-files", "-z", "--", folder_name],
+        capture_output=True,
+        check=True,
+        env=env_without_git(),
+    ).stdout
+    return {
+        os.fsdecode(path).split("/")[1] for path in output.split(b"\0") if b"/" in path
+    }
+
+
+def items_in(folder, tracked=()):
+    if not is_real_dir(folder):
+        return []
+    return sorted(
+        path
+        for path in folder.iterdir()
+        if path.name not in IGNORED_NAMES and path.name not in tracked
+    )
+
+
+def last_edited(item):
+    """When the item's newest file changed. A folder with no files uses its own date."""
+    if not is_real_dir(item):
+        return item.lstat().st_mtime
+    times = [
+        os.lstat(os.path.join(parent, name)).st_mtime
+        for parent, _, names in os.walk(item, onerror=raise_error)
+        for name in names
+    ]
+    return max(times, default=item.lstat().st_mtime)
+
+
+def trashed_at(item):
+    """When the item was trashed: a move updates ctime and leaves mtime alone."""
+    return item.lstat().st_ctime
+
+
+def delete(item):
+    if not is_real_dir(item):
+        item.unlink()
+        return
+    # A folder without write permission would refuse to give up its files.
+    for parent, _, _ in os.walk(item):
+        os.chmod(parent, stat.S_IMODE(os.lstat(parent).st_mode) | stat.S_IRWXU)
+    shutil.rmtree(item)
+
+
+def free_path(folder, name):
+    path = folder / name
+    count = 2
+    while os.path.lexists(path):
+        path = folder / f"{name}-{count}"
+        count += 1
+    return path
+
+
+class Cleanup:
+    def __init__(self, home, home_trash, now, dry_run):
+        self.home = home
+        self.home_trash = home_trash
+        self.cutoff = now - MAX_AGE_SECONDS
+        self.dry_run = dry_run
+        self.failed = False
+
+    def report_error(self, path, error):
+        self.failed = True
+        print(f"Skipped {path}: {error}", file=sys.stderr)
+
+    def clean_trash(self, trash, tracked=()):
+        """Delete expired items and return how many there were."""
+        count = 0
+        for item in items_in(trash, tracked):
+            try:
+                if trashed_at(item) > self.cutoff:
+                    continue
+                print(f"{'Would delete' if self.dry_run else 'Deleting'} {item}")
+                if not self.dry_run:
+                    delete(item)
+                count += 1
+            except OSError as error:
+                self.report_error(item, error)
+        return count
+
+    def clean_scratch(self, project, tracked):
+        """Move old items to the home trash and return how many there were."""
+        count = 0
+        for item in items_in(project / "scratch", tracked):
+            try:
+                if last_edited(item) > self.cutoff:
+                    continue
+                target = free_path(self.home_trash, f"{project.name}-{item.name}")
+                print(
+                    f"{'Would move' if self.dry_run else 'Moving'} {item} to {target}"
+                )
+                if not self.dry_run:
+                    self.home_trash.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(item), str(target))
+                count += 1
+            except OSError as error:
+                self.report_error(item, error)
+        return count
+
+    def run(self):
+        moved = deleted = 0
+        try:
+            deleted += self.clean_trash(self.home_trash)
+        except OSError as error:
+            self.report_error(self.home_trash, error)
+            if sys.platform == "darwin":
+                print("Your terminal may need Full Disk Access.", file=sys.stderr)
+        for project in find_projects(self.home / "Projects"):
+            try:
+                deleted += self.clean_trash(
+                    project / ".Trash", tracked_names(project, ".Trash")
+                )
+                moved += self.clean_scratch(project, tracked_names(project, "scratch"))
+            except (OSError, subprocess.CalledProcessError) as error:
+                self.report_error(project, error)
+        would = "Would have " if self.dry_run else ""
+        print(
+            f"{would}{'m' if would else 'M'}oved {moved} scratch items to {self.home_trash}"
+        )
+        print(f"{would}{'d' if would else 'D'}eleted {deleted} trash items")
+        return 1 if self.failed else 0
+
+
+def main(argv=None, now=None):
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="list what would move or go, and change nothing",
+    )
+    args = parser.parse_args(argv)
+    home = Path.home()
+    home_trash = home / (".Trash" if sys.platform == "darwin" else ".cache/trash")
+    return Cleanup(home, home_trash, now or time.time(), args.dry_run).run()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -22,6 +22,9 @@ fi
 echo "Testing Claude hooks.."
 python3 -m unittest discover -s claude/tests
 
+echo "Testing scripts.."
+python3 -m unittest discover -s tests
+
 echo "Checking package files are alphabetically sorted.."
 ./tools/check-package-sort.sh
 

@@ -57,7 +57,7 @@ is_gui_package() {
     
     # Check each GUI pattern
     for pattern in "${GUI_PATTERNS[@]}"; do
-        if echo "$deps" | grep -q "$pattern"; then
+        if grep -q "$pattern" <<<"$deps"; then
             echo "DEBUG: $package -> GUI (matched: $pattern)" >&2
             return 0
         fi

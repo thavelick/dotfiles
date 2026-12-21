@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# PreToolUse hook on Bash. Blocks a `git commit` that stages Markdown, or a
+# `gh pr create`, until the session has run the writing skill its reader
+# needs: /pocock-writing-for-agents for an agent doc (CLAUDE.md, AGENTS.md,
+# SKILL.md, anything under .claude/, wiki/ or docs/), /unslop-prose for any
+# other Markdown and for a PR body. It looks for the skill in the session
+# transcript and, for a subagent, in the subagent's own, because there
+# transcript_path names the parent's. A command containing
+# WRITING_SKILLS_DONE=1 passes, for a skill that ran in another session or
+# subagent.
+set -uo pipefail
+
+INPUT="$(cat)"
+field() { jq -r "$1 // empty" <<<"$INPUT"; }
+cmd="$(field .tool_input.command)"
+transcript="$(field .transcript_path)"
+cwd="$(field .cwd)"
+
+[[ "$cmd" == *WRITING_SKILLS_DONE=1* ]] && exit 0
+[ -n "$transcript" ] && [ -r "$transcript" ] || exit 0
+
+transcripts=("$transcript")
+agent_id="$(field .agent_id)"
+agent_transcript="${transcript%.jsonl}/subagents/agent-$agent_id.jsonl"
+[ -n "$agent_id" ] && [ -r "$agent_transcript" ] && transcripts+=("$agent_transcript")
+
+ran() {
+  grep -Eq "\"skill\": ?\"([a-z-]+:)?$1\"|<command-name>/$1</command-name>" "${transcripts[@]}"
+}
+
+need=()
+# Only where a command can start, so a file or message that mentions it passes.
+pr_create='(^|[;&|('$'\n''])[[:space:]]*([A-Za-z_]+=[^[:space:]]*[[:space:]]+)*gh[[:space:]]+pr[[:space:]]+create'
+if [[ "$cmd" =~ $pr_create ]]; then
+  ran unslop-prose || need+=("/unslop-prose on the PR body")
+fi
+
+if [[ "$cmd" =~ (^|[^[:alnum:]_-])git([[:space:]]+-C[[:space:]]+([^[:space:]]+))?[[:space:]]+commit([[:space:]]|$) ]]; then
+  dir="${BASH_REMATCH[3]:-$cwd}"
+  dir="${dir/#\~/$HOME}"
+  [[ "$dir" = /* ]] || dir="$cwd/$dir"
+  files="$(git -C "$dir" diff --cached --name-only 2>/dev/null)"
+  if [[ "$cmd" =~ [[:space:]](-[[:alpha:]]*a[[:alpha:]]*|--all)([[:space:]]|$) ]]; then
+    files+=$'\n'"$(git -C "$dir" diff --name-only 2>/dev/null)"
+  fi
+  agent_docs=0 prose=0
+  while IFS= read -r f; do
+    [[ "$f" == *.md ]] || continue
+    if [[ "$f" =~ (^|/)(CLAUDE|AGENTS|SKILL)\.md$ || "$f" =~ (^|/)(\.claude|wiki|docs)/ ]]; then
+      agent_docs=1
+    else
+      prose=1
+    fi
+  done <<<"$files"
+  if [ "$agent_docs" = 1 ] && ! ran pocock-writing-for-agents; then
+    need+=("/pocock-writing-for-agents on the agent docs this commit stages")
+  fi
+  if [ "$prose" = 1 ] && ! ran unslop-prose; then
+    need+=("/unslop-prose on the Markdown a person reads in this commit")
+  fi
+fi
+
+[ "${#need[@]}" -eq 0 ] && exit 0
+{
+  echo "Blocked: this session has not run the writing skills this step needs:"
+  printf -- '- %s\n' "${need[@]}"
+  echo "Run them, apply their fixes, then retry. If another session or subagent already ran them on this text, retry with WRITING_SKILLS_DONE=1 in the command."
+} >&2
+exit 2

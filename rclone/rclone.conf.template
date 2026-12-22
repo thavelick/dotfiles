@@ -5,9 +5,10 @@ key = {{RCLONE_B2_KEY}}
 
 [bernard]
 type = sftp
-host = bernard
-user = tristan
-key_file = /home/tristan/.ssh/id_ed25519
+# rclone can't read ML-DSA keys, so it connects through the system's ssh.
+# The paths are absolute because the backup sync runs under sudo.
+ssh = ssh -i /home/tristan/.ssh/id_mldsa44_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o UserKnownHostsFile=/home/tristan/.ssh/known_hosts tristan@bernard
+known_hosts_file = none
 shell_type = unix
 md5sum_command = md5sum
 sha1sum_command = sha1sum

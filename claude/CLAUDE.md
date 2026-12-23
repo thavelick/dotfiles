@@ -20,9 +20,7 @@ When I settle an open item that a PR description lists, such as a review finding
 
 Keep a foreground command under about 30 seconds. Run anything longer, such as a deploy, a packet capture or a check that polls, in the background with its output going to a log file, and give me the log's absolute path so I can `tail -f` it.
 
-Wait on a background job, such as a test run, CI or a deploy, through its completion notification. Start it with a timeout of about 1.5 times its last measured run, then end your turn until the notification arrives. The wait is that one notification, with no sleep loops or repeated short checks. For CI, the job is one background `gh run watch <id> --exit-status` or `gh pr checks --watch`. A brief for a subagent that runs long jobs states this same rule.
-
-Send a command whose output could pass the tool-output limit of about 30 KB, such as a whole diff or several files at once, to a file first, check its size with `wc -c`, and read a larger file with the Read tool in ranges. When the harness has already saved an oversized output to a file, Read that file instead of running the command again in slices.
+Wait on a background job, such as a test run, CI or a deploy, through its completion notification. Start it with a timeout of about 1.5 times its last measured run, then end your turn until the notification arrives. The wait is that one notification. For CI, the job is one background `gh run watch <id> --exit-status` or `gh pr checks --watch`. A brief for a subagent that runs long jobs states this same rule.
 
 Use command-line tools, such as `dd` to flash a card. Ask before you install or open a GUI app on my Mac.
 

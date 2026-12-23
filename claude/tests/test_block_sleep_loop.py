@@ -18,6 +18,13 @@ DENY = [
     "for i in 1 2 3; do X=1 sleep 1; done",
     "while true; do make check &&\n  sleep 2; done",
     "while true; do sleep 'unbalanced; done",
+    "sleep 25; tail -5 build.log",
+    "X=1; sleep 28; cat out.txt",
+    "sleep 10 && grep -c PASS test.log",
+    "sleep 1m; tail build.log",
+    "cd app\nsleep 20\ntail -n 20 server.log",
+    "bash -c 'sleep 30; cat out.txt'",
+    "sleep 25; tail -5 'unbalanced.log",
 ]
 ALLOW = [
     "sleep 5",
@@ -29,6 +36,12 @@ ALLOW = [
     "python3 -c 'import time\nfor i in range(3): time.sleep(1)'",
     "cat > notes.md <<'EOF'\nwhile true; do sleep 1; done\nEOF",
     "echo done; sleep 1",
+    "sleep 2; curl -s localhost:8080/health",
+    "sleep 9.5 && tail build.log",
+    "sleep 30",
+    "make build; sleep 30",
+    "sleep $DELAY; tail build.log",
+    "git commit -m 'Wait with sleep 30; then tail the log'",
 ]
 
 
@@ -67,6 +80,7 @@ class BlockSleepLoopTest(unittest.TestCase):
         ]
         self.assertIn("run_in_background", reason)
         self.assertIn("notifies you", reason)
+        self.assertIn("sleep N; <check>", reason)
 
     def test_allows_unreadable_payload(self):
         self.assertEqual(run_hook("not json"), "")

@@ -67,6 +67,10 @@
             "type": "command"
           },
           {
+            "command": "$HOME/.claude/bin/block-claude-print.py",
+            "type": "command"
+          },
+          {
             "command": "$HOME/.claude/bin/writing-skills-check",
             "type": "command"
           },

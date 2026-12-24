@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# PreToolUse hook on Bash. Blocks a `git commit` that stages Markdown, or a
-# `gh pr create`, until the session has run the writing skill its reader
-# needs: /pocock-writing-for-agents for an agent doc (CLAUDE.md, AGENTS.md,
-# SKILL.md, anything under .claude/, wiki/ or docs/), /unslop-prose for any
-# other Markdown and for a PR body. It looks for the skill in the session
-# transcript and, for a subagent, in the subagent's own, because there
-# transcript_path names the parent's. A command containing
-# WRITING_SKILLS_DONE=1 passes, for a skill that ran in another session or
-# subagent.
+# PreToolUse hook on Bash and on T3 Code's pull_request_create tool. Blocks a
+# `git commit` that stages Markdown, or opening a PR with `gh pr create` or
+# that tool, until the session has run the writing skill its reader needs:
+# /pocock-writing-for-agents for an agent doc (CLAUDE.md, AGENTS.md, SKILL.md,
+# anything under .claude/, wiki/ or docs/), /unslop-prose for any other
+# Markdown and for a PR body. It looks for the skill in the session transcript
+# and, for a subagent, in the subagent's own, because there transcript_path
+# names the parent's. A Bash command containing WRITING_SKILLS_DONE=1 passes,
+# for a skill that ran in another session or subagent. The PR tool has no
+# command to carry that override.
 set -uo pipefail
 
 INPUT="$(cat)"
@@ -27,6 +28,12 @@ agent_transcript="${transcript%.jsonl}/subagents/agent-$agent_id.jsonl"
 ran() {
   grep -Eq "\"skill\": ?\"([a-z-]+:)?$1\"|<command-name>/$1</command-name>" "${transcripts[@]}"
 }
+
+if [ "$(field .tool_name)" = mcp__t3-code__pull_request_create ]; then
+  ran unslop-prose && exit 0
+  echo "Blocked: this session has not run /unslop-prose on the PR body. Run it on the body in this session, apply its fixes, then call the tool again." >&2
+  exit 2
+fi
 
 need=()
 # Only where a command can start, so a file or message that mentions it passes.

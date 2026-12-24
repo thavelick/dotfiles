@@ -31,8 +31,16 @@ class WritingSkillsCheckTest(unittest.TestCase):
         subprocess.run(["git", "-C", str(self.repo), "add", name], check=True, env=ENV)
 
     def hook(self, command, **extra):
+        return self.run_hook("Bash", {"command": command}, **extra)
+
+    def pr_tool(self, **extra):
+        tool_input = {"title": "Add a widget", "body": "Adds a widget."}
+        return self.run_hook("mcp__t3-code__pull_request_create", tool_input, **extra)
+
+    def run_hook(self, tool_name, tool_input, **extra):
         payload = {
-            "tool_input": {"command": command},
+            "tool_name": tool_name,
+            "tool_input": tool_input,
             "transcript_path": str(self.transcript),
             "cwd": str(self.repo),
             **extra,
@@ -75,11 +83,27 @@ class WritingSkillsCheckTest(unittest.TestCase):
         result = self.hook("WRITING_SKILLS_DONE=1 gh pr create --fill")
         self.assertEqual(result.returncode, 0)
 
-    def test_subagent_transcript_counts(self):
+    def write_subagent_transcript(self):
         subagents = self.root / "session" / "subagents"
         subagents.mkdir(parents=True)
         (subagents / "agent-abc.jsonl").write_text(UNSLOP)
+
+    def test_subagent_transcript_counts(self):
+        self.write_subagent_transcript()
         self.assertEqual(self.hook("gh pr create", agent_id="abc").returncode, 0)
+
+    def test_pr_tool_needs_unslop(self):
+        result = self.pr_tool()
+        self.assertBlocked(result, "/unslop-prose")
+        self.assertNotIn("WRITING_SKILLS_DONE", result.stderr)
+
+    def test_pr_tool_passes_after_unslop(self):
+        self.transcript.write_text(UNSLOP)
+        self.assertEqual(self.pr_tool().returncode, 0)
+
+    def test_pr_tool_subagent_transcript_counts(self):
+        self.write_subagent_transcript()
+        self.assertEqual(self.pr_tool(agent_id="abc").returncode, 0)
 
 
 if __name__ == "__main__":

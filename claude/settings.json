@@ -93,6 +93,15 @@
           }
         ],
         "matcher": "Bash"
+      },
+      {
+        "hooks": [
+          {
+            "command": "$HOME/.claude/bin/writing-skills-check",
+            "type": "command"
+          }
+        ],
+        "matcher": "mcp__t3-code__pull_request_create"
       }
     ],
     "Stop": [

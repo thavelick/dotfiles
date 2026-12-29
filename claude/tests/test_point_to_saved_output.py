@@ -34,7 +34,7 @@ class PointToSavedOutputTest(unittest.TestCase):
         output = json.loads(
             hook(
                 {
-                    "stdout": "x" * 30000,
+                    "stdout": "x" * 64000,
                     "stderr": "",
                     "persistedOutputPath": SAVED,
                     "persistedOutputSize": 156000,

@@ -1,5 +1,6 @@
 {
   "alwaysThinkingEnabled": true,
+  "bashOutputMaxChars": 64000,
   "cleanupPeriodDays": 3650,
   "effortLevel": "medium",
   "enabledPlugins": {

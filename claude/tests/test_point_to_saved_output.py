@@ -45,6 +45,8 @@ class PointToSavedOutputTest(unittest.TestCase):
         self.assertIn(SAVED, output["additionalContext"])
         self.assertIn("156,000 bytes", output["additionalContext"])
         self.assertIn("Read tool", output["additionalContext"])
+        self.assertIn("grep", output["additionalContext"])
+        self.assertIn("separate calls", output["additionalContext"])
 
     def test_names_saved_file_without_size(self):
         output = json.loads(hook({"stdout": "", "persistedOutputPath": SAVED}))

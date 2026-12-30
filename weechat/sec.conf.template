@@ -16,3 +16,5 @@ __passphrase__ = off
 libera = "{{WEECHAT_LIBERA_PASSWORD}}"
 undernet_username = "{{WEECHAT_UNDERNET_USERNAME}}"
 undernet_password = "{{WEECHAT_UNDERNET_PASSWORD}}"
+pia_socks_username = "{{WEECHAT_PIA_SOCKS_USERNAME}}"
+pia_socks_password = "{{WEECHAT_PIA_SOCKS_PASSWORD}}"

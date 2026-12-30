@@ -14,3 +14,5 @@ salt = on
 [data]
 __passphrase__ = off
 libera = "{{WEECHAT_LIBERA_PASSWORD}}"
+undernet_username = "{{WEECHAT_UNDERNET_USERNAME}}"
+undernet_password = "{{WEECHAT_UNDERNET_PASSWORD}}"

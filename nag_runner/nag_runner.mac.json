@@ -8,5 +8,10 @@
         "name": "clean up old scratch and trash files",
         "command": "~/Projects/dotfiles/bin/clean-scratch",
         "interval": "7"
+    },
+    {
+        "name": "renew Claude Code login",
+        "command": "claude auth login",
+        "interval": "23"
     }
 ]
